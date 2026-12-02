@@ -3,73 +3,90 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>SafarSaathi — Owner Command Center (0.0ms Live)</title>
-  <meta name="theme-color" content="#070b14">
+  <title>SafarSaathi — Private Owner Admin Command Center</title>
+  <meta name="theme-color" content="#1e1b4b">
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #070b14; color: #f8fafc; padding: 14px; max-width: 720px; margin: 0 auto; }
-    .header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid rgba(148,163,184,0.2); margin-bottom: 14px; }
-    .card { background: #0f172a; border: 1px solid rgba(148,163,184,0.22); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+    body { background: #0f172a; color: #f8fafc; padding: 14px; max-width: 760px; margin: 0 auto; }
+    .header {
+      background: linear-gradient(135deg, #312e81, #4f46e5);
+      border-radius: 16px; padding: 14px; display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; box-shadow: 0 8px 24px rgba(49,46,129,0.4);
+    }
+    .card { background: #1e293b; border: 1px solid rgba(129,140,248,0.28); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
     .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
-    .kpi { background: #0f172a; border: 1px solid rgba(16,185,129,0.35); border-radius: 12px; padding: 10px 8px; text-align: center; }
-    .kpi strong { font-size: 1.2rem; display: block; color: #34d399; }
-    .kpi span { font-size: 0.65rem; color: #94a3b8; font-weight: 800; }
-    .btn { border: none; border-radius: 8px; padding: 6px 10px; font-size: 0.74rem; font-weight: 800; cursor: pointer; }
-    .btn-green { background: #10b981; color: #fff; }
-    .btn-red { background: #ef4444; color: #fff; }
-    .btn-dark { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
-    .row { background: #020617; border: 1px solid #1e293b; border-radius: 10px; padding: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .input { width: 100%; background: #020617; border: 1px solid #334155; color: #fff; padding: 9px 12px; border-radius: 10px; margin-bottom: 10px; }
+    .kpi { background: #1e293b; border: 1px solid rgba(129,140,248,0.35); border-radius: 14px; padding: 10px 6px; text-align: center; }
+    .kpi strong { font-size: 1.25rem; display: block; color: #fde047; }
+    .kpi span { font-size: 0.65rem; color: #cbd5e1; font-weight: 800; }
+    .btn { border: none; border-radius: 9px; padding: 7px 11px; font-size: 0.74rem; font-weight: 800; cursor: pointer; }
+    .btn-indigo { background: #4f46e5; color: #fff; }
+    .btn-green { background: #0d9488; color: #fff; }
+    .btn-red { background: #e11d48; color: #fff; }
+    .row {
+      background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 10px;
+      margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .input {
+      width: 100%; background: #0f172a; border: 1.5px solid #4f46e5; color: #fff;
+      padding: 10px 12px; border-radius: 11px; margin-bottom: 10px; font-size: 0.92rem;
+    }
+    .kyc-thumbs { display: flex; gap: 8px; margin-top: 6px; }
+    .kyc-thumbs img { width: 84px; height: 54px; object-fit: cover; border-radius: 8px; border: 1.5px solid #6366f1; cursor: pointer; }
   </style>
 </head>
 <body>
-  <div id="login-box" class="card" style="max-width:380px;margin:40px auto;text-align:center;">
-    <h2 style="margin-bottom:6px;">🎛️ SafarSaathi Command Center</h2>
-    <p style="font-size:0.76rem;color:#94a3b8;margin-bottom:12px;">Enter Owner PIN to access live Bike, E-Rickshaw, Carpool, KYC & SOS records</p>
-    <input type="password" id="adm-pin" class="input" placeholder="Owner Secret Key (6901027507)" onkeypress="if(event.key==='Enter') unlockAdmin()">
-    <button class="btn btn-green" style="width:100%;padding:10px;" onclick="unlockAdmin()">🔓 Unlock Live Command Center</button>
+  <div id="login-box" class="card" style="max-width:390px;margin:50px auto;text-align:center;">
+    <div style="font-size:2rem;margin-bottom:6px;">🔐</div>
+    <h2 style="margin-bottom:6px;">SafarSaathi Private Admin</h2>
+    <p style="font-size:0.76rem;color:#94a3b8;margin-bottom:14px;">
+      Separate Owner Command Center • Enter Secret Key to manage live vehicles, bookings, Aadhaar Front/Back KYC & SOS alerts.
+    </p>
+    <input type="password" id="adm-pin" class="input" placeholder="Enter Owner Secret Key" onkeypress="if(event.key==='Enter') unlockAdmin()">
+    <button class="btn btn-indigo" style="width:100%;padding:11px;font-size:0.86rem;" onclick="unlockAdmin()">🔓 Unlock Admin Command Center</button>
   </div>
 
   <div id="dash" style="display:none;">
     <div class="header">
       <div>
-        <strong style="font-size:1.05rem;">🎛️ SafarSaathi Owner Command Center</strong>
-        <div style="font-size:0.7rem;color:#34d399;">🟢 0.0ms WebSocket Connected (safar-saathi-e9f53)</div>
+        <strong style="font-size:1.08rem;">🎛️ SafarSaathi Owner Command Center</strong>
+        <div style="font-size:0.7rem;color:#fde047;margin-top:2px;">🟢 0.0ms Live Connected • Separate Admin Portal</div>
       </div>
-      <div style="display:flex;gap:6px;">
-        <button class="btn btn-dark" onclick="window.location.href='index.html'">📱 Open App</button>
-        <button class="btn btn-red" onclick="sessionStorage.removeItem('ss_adm_ok');location.reload()">Exit</button>
-      </div>
+      <button class="btn btn-red" onclick="sessionStorage.removeItem('ss_adm_v4');location.reload()">🚪 Lock Admin</button>
     </div>
 
     <div class="kpi-grid">
       <div class="kpi"><strong id="k-local">0</strong><span>🛺/🏍️ Live Radar</span></div>
       <div class="kpi"><strong id="k-cars">0</strong><span>🚗 Carpools</span></div>
-      <div class="kpi"><strong id="k-users">0</strong><span>🛡️ KYC Users</span></div>
-      <div class="kpi"><strong id="k-sos" style="color:#f87171;">0</strong><span>🚨 SOS Alerts</span></div>
+      <div class="kpi"><strong id="k-bookings">0</strong><span>🎟️ Bookings</span></div>
+      <div class="kpi"><strong id="k-sos" style="color:#fb7185;">0</strong><span>🚨 SOS Alerts</span></div>
     </div>
 
-    <div class="card" id="sos-card" style="display:none;border-color:#ef4444;">
-      <strong style="color:#fca5a5;display:block;margin-bottom:8px;">🚨 LIVE EMERGENCY SOS ALERTS</strong>
+    <div class="card" id="sos-card" style="display:none;border:2px solid #e11d48;">
+      <strong style="color:#fda4af;display:block;margin-bottom:8px;">🚨 LIVE EMERGENCY SOS ALERTS</strong>
       <div id="sos-list"></div>
     </div>
 
     <div class="card">
-      <strong style="display:block;margin-bottom:8px;">🛺 🏍️ Live E-Rickshaws & Quick Bikes (12h Radar)</strong>
+      <strong style="display:block;margin-bottom:8px;color:#a5b4fc;">🛺 🏍️ Live E-Rickshaws & Quick Bikes (12h Radar)</strong>
       <div id="local-list"></div>
     </div>
 
     <div class="card">
-      <strong style="display:block;margin-bottom:8px;">🚗 Intercity Carpool Rides (₹100 Flat Fee UTRs)</strong>
+      <strong style="display:block;margin-bottom:8px;color:#fcd34d;">🚗 Intercity Carpool Rides (₹100 Flat UTRs)</strong>
       <div id="car-list"></div>
     </div>
 
     <div class="card">
-      <strong style="display:block;margin-bottom:8px;">🛡️ Verified Aadhaar KYC Black-Box Ledger</strong>
+      <strong style="display:block;margin-bottom:8px;color:#5eead4;">🎟️ Live Passenger Bookings</strong>
+      <div id="bk-list"></div>
+    </div>
+
+    <div class="card">
+      <strong style="display:block;margin-bottom:8px;color:#c4b5fd;">🛡️ Verified Aadhaar Front & Back KYC Ledger</strong>
       <div id="user-list"></div>
     </div>
   </div>
@@ -96,10 +113,10 @@
   function unlockAdmin() {
     const v = (document.getElementById('adm-pin').value || '').trim();
     if (KEYS.has(v)) {
-      sessionStorage.setItem('ss_adm_ok', '1');
+      sessionStorage.setItem('ss_adm_v4', '1');
       showDash();
     } else {
-      alert('Invalid Owner Secret Key');
+      alert('❌ Invalid Owner Secret Key');
     }
   }
 
@@ -118,7 +135,7 @@
         <div class="row">
           <div>
             <b>${e.vehicleType === 'bike' ? '🏍️' : '🛺'} ${e.driverName}</b> (${e.vehicleNumber})<br>
-            <span style="font-size:0.72rem;color:#94a3b8;">Area: ${e.standArea} • +91 ${e.driverPhone}</span>
+            <span style="font-size:0.72rem;color:#94a3b8;">Area: ${e.standArea} • +91 ${e.driverPhone} • Fare: ₹${e.fare || 20}</span>
           </div>
           <button class="btn btn-red" onclick="removeEr('${e.id}')">Remove</button>
         </div>`).join('') : '<div style="font-size:0.75rem;color:#94a3b8;">No live E-Rickshaw or Bike on radar.</div>';
@@ -140,16 +157,31 @@
         </div>`).join('') : '<div style="font-size:0.75rem;color:#94a3b8;">No carpool rides listed.</div>';
     });
 
+    rtdb.ref('ss_bookings').on('value', snap => {
+      const arr = snap.val() ? Object.values(snap.val()).filter(Boolean) : [];
+      document.getElementById('k-bookings').innerText = arr.length;
+      document.getElementById('bk-list').innerHTML = arr.length ? arr.map(b => `
+        <div class="row">
+          <div>
+            <b>🎟️ ${b.bookingId}</b> • ${b.passengerName} (+91 ${b.passengerPhone})<br>
+            <span style="font-size:0.72rem;color:#94a3b8;">${b.origin} ➔ ${b.destination} • Vehicle: ${b.vehicleNumber} • ₹${b.totalFare} (PIN: ${b.boardingPin})</span>
+          </div>
+        </div>`).join('') : '<div style="font-size:0.75rem;color:#94a3b8;">No bookings yet.</div>';
+    });
+
     rtdb.ref('ss_users_db').on('value', snap => {
       const arr = snap.val() ? Object.values(snap.val()).filter(Boolean) : [];
-      document.getElementById('k-users').innerText = arr.length;
       document.getElementById('user-list').innerHTML = arr.length ? arr.map(u => `
         <div class="row">
           <div>
             <b>🛡️ ${u.name}</b> (+91 ${u.phone})<br>
             <span style="font-size:0.72rem;color:#94a3b8;">${u.address || 'Assam'} • Aadhaar Last4: ****${u.aadhaarLast4 || 'XXXX'}</span>
+            <div class="kyc-thumbs">
+              ${u.aadhaarFrontPhoto ? `<img src="${u.aadhaarFrontPhoto}" title="Aadhaar Front Side">` : ''}
+              ${u.aadhaarBackPhoto ? `<img src="${u.aadhaarBackPhoto}" title="Aadhaar Back Side">` : ''}
+            </div>
           </div>
-          <span style="font-size:0.68rem;color:#34d399;font-weight:800;">VERIFIED</span>
+          <span style="font-size:0.68rem;color:#5eead4;font-weight:800;">FRONT + BACK ✓</span>
         </div>`).join('') : '<div style="font-size:0.75rem;color:#94a3b8;">No KYC users yet.</div>';
     });
 
@@ -160,9 +192,9 @@
       if (arr.length) {
         card.style.display = 'block';
         document.getElementById('sos-list').innerHTML = arr.map(s => `
-          <div class="row" style="border-color:#ef4444;">
+          <div class="row" style="border-color:#e11d48;">
             <div><b>🚨 ${s.user}</b><br><span style="font-size:0.72rem;">GPS: ${s.lat}, ${s.lng}</span></div>
-            <button class="btn btn-dark" onclick="rtdb.ref('ss_sos_alerts/${s.id}').remove()">Clear</button>
+            <button class="btn btn-indigo" onclick="rtdb.ref('ss_sos_alerts/${s.id}').remove()">Clear</button>
           </div>`).join('');
       } else {
         card.style.display = 'none';
@@ -183,7 +215,7 @@
     if (fsDb) fsDb.collection('ss_rides').doc(id).delete().catch(() => {});
   }
 
-  if (sessionStorage.getItem('ss_adm_ok') === '1') showDash();
+  if (sessionStorage.getItem('ss_adm_v4') === '1') showDash();
 </script>
 </body>
 </html>

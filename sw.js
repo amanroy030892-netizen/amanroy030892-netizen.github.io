@@ -1,30 +1,10 @@
-/* SafarSaathi v2.0 Fresh Master Super-App Service Worker */
-const CACHE_NAME = 'safarsaathi-superapp-v2-2026';
-const ASSETS = [
-  './',
-  './index.html',
-  './admin.html',
-  './manifest.json',
-  './icon-192.png',
-  './icon-512.png',
-  './safarsaathi_logo_transparent.png',
-  './mitali_qr_compact.svg',
-  './driver_photo_avatar.png'
-];
-
-self.addEventListener('install', (e) => {
-  self.skipWaiting();
-  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).catch(() => {}));
-});
-
+const CACHE_NAME = 'safarsaathi-v6-farefree-2026';
+self.addEventListener('install', (e) => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve())))
-    ).then(() => self.clients.claim())
+    caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).then(() => self.clients.claim())
   );
 });
-
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith('http')) return;
   e.respondWith(
@@ -36,6 +16,6 @@ self.addEventListener('fetch', (e) => {
         }
         return res;
       })
-      .catch(() => caches.match(e.request).then((cached) => cached || (e.request.mode === 'navigate' ? caches.match('./index.html') : null)))
+      .catch(() => caches.match(e.request))
   );
 });
