@@ -79,12 +79,12 @@
     .search-box input { flex: 1; border: none; outline: none; font-size: 0.84rem; font-weight: 700; color: var(--ink); background: transparent; }
     .voice-btn { border: none; background: transparent; color: #374151; cursor: pointer; font-size: 0.92rem; padding: 2px 4px; }
 
-    .scroll-area { flex: 1; overflow-y: auto; padding: 8px 13px 74px; background: #ffffff; scrollbar-width: none; }
+    .scroll-area { flex: 1; overflow: hidden; padding: 6px 12px 66px; background: #ffffff; display: flex; flex-direction: column; }
     .scroll-area::-webkit-scrollbar { display: none; }
     .scroll-area.reels-mode { padding: 0 0 64px 0; overflow: hidden; }
 
     .view-pane { display: none; }
-    .view-pane.active { display: block; }
+    .view-pane.active { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
     #view-reels.view-pane.active { height: 100%; display: flex; flex-direction: column; }
 
     .sec-title { font-size: 0.9rem; font-weight: 900; color: var(--ink); margin: 6px 0 8px; }
@@ -98,7 +98,7 @@
     .cat-tile .c-sub { font-size: 0.56rem; font-weight: 700; color: #6b7280; display: block; }
     .cat-tile.picked { background: #fef9c3; border-color: #eab308; }
 
-    .map-box { height: 190px; border-radius: 16px; overflow: hidden; border: 1.5px solid #e5e7eb; position: relative; margin-bottom: 10px; }
+    .map-box { height: 145px; border-radius: 14px; overflow: hidden; border: 1.5px solid #e5e7eb; position: relative; margin-bottom: 8px; flex-shrink: 0; }
     #live-map { width: 100%; height: 100%; z-index: 1; }
     .map-pill {
       position: absolute; top: 8px; left: 8px; z-index: 450;
@@ -173,18 +173,21 @@
     .doc-box.done { border-style: solid; background: #f0fdf4; border-color: #16a34a; }
     .doc-box img { width: 100%; max-height: 62px; object-fit: cover; border-radius: 7px; display: none; }
 
-    /* IG REELS / YT SHORTS FULL-HEIGHT SNAP SCROLL */
-    .reels-topbar {
-      padding: 7px 12px; background: #111827; color: #ffffff;
-      display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;
-    }
+    /* CLEAN FULL-BLEED SHORTS PLAYER (NO CLUTTER AROUND VIDEO) */
     .reels-snap-scroller {
-      flex: 1;
+      width: 100%;
+      height: 100%;
       overflow-y: scroll;
       scroll-snap-type: y mandatory;
       background: #000000;
       scrollbar-width: none;
     }
+    .reels-float-top {
+      position: absolute; top: 10px; left: 12px; right: 12px; z-index: 20;
+      display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none;
+    }
+    .reels-float-top > * { pointer-events: auto; }
     .reels-snap-scroller::-webkit-scrollbar { display: none; }
 
     .shorts-slide {
@@ -313,7 +316,7 @@
         <h3 id="feed-heading">🛺 Live E-Rickshaws</h3>
         <span class="badge" id="feed-badge">0 Live</span>
       </div>
-      <div id="feed-list"></div>
+      <div id="feed-list" style="flex:1;overflow-y:auto;scrollbar-width:none;"></div>
     </div>
 
     <!-- 2. DRIVER TAB -->
@@ -403,14 +406,12 @@
       </div>
     </div>
 
-    <!-- 3. IG REELS / YT SHORTS SNAP SCROLL PLAYER (2 VIDEOS, SOUND ON/OFF, LIKE & INSTAGRAM SHARE ONLY) -->
-    <div id="view-reels" class="view-pane">
-      <div class="reels-topbar">
-        <strong style="font-size:0.84rem;" id="t-reels-hdr">🎬 Shorts & Reels</strong>
-        <div style="display:flex;gap:6px;align-items:center;">
-          <button class="pill-btn" id="btn-global-sound" onclick="toggleAllReelsMute()">🔊 Sound On</button>
-          <button class="pill-btn" style="background:#facc15;color:#111827;border-color:#eab308;" id="t-upload-reel-btn" onclick="openReelModal()">+ Upload</button>
-        </div>
+    <!-- 3. CLEAN FULL-BLEED SHORTS PLAYER -->
+    <div id="view-reels" class="view-pane" style="position:relative;">
+      <button type="button" class="pill-btn" style="position:fixed;bottom:14px;left:14px;z-index:50;background:rgba(17,24,39,0.75);color:#fde047;border-color:rgba(255,255,255,0.25);" onclick="openMainView('rider')">← SafarSaathi</button>
+      <div class="reels-float-top">
+        <button class="pill-btn" style="background:rgba(17,24,39,0.68);color:#fff;border-color:rgba(255,255,255,0.25);" id="btn-global-sound" onclick="toggleAllReelsMute()">🔊</button>
+        <button class="pill-btn" style="background:#facc15;color:#111827;border-color:#eab308;" id="t-upload-reel-btn" onclick="openReelModal()">+ Reel</button>
       </div>
       <div class="reels-snap-scroller" id="reels-snap-container"></div>
     </div>
@@ -596,7 +597,7 @@
 <script>
   const I18N = {
     en: {
-      langAttr: 'en', live: 'Live', offline: 'Offline', h1: 'Assam Ride & Reels', loc: '📍 Nagaon, Assam',
+      langAttr: 'en', live: 'Live', offline: 'Offline', h1: 'SafarSaathi', loc: '📍 Nagaon, Assam',
       sos: '🚨 SOS', profile: '👤 Profile', searchPh: 'Search Nagaon, Guwahati, Station...',
       selectRide: 'Select Ride Type', er: 'E-Rickshaw', bk: 'Quick Bike', cr: 'Carpool',
       callTalk: 'Call & Talk', fareTicket: 'Fare & Ticket', emptyMap: 'Empty Map',
@@ -632,7 +633,7 @@
       reelPosted: '🎬 Reel uploaded', loggedOut: 'Logged out', welcome: 'Welcome'
     },
     as: {
-      langAttr: 'as', live: 'লাইভ', offline: 'অফলাইন', h1: 'অসম ৰাইড আৰু ৰীলছ', loc: '📍 নগাঁও, অসম',
+      langAttr: 'as', live: 'লাইভ', offline: 'অফলাইন', h1: 'SafarSaathi', loc: '📍 নগাঁও, অসম',
       sos: '🚨 SOS', profile: '👤 প্ৰফাইল', searchPh: 'নগাঁও, গুৱাহাটী, ষ্টেচন বিচাৰক...',
       selectRide: 'যাত্ৰাৰ ধৰণ বাছনি কৰক', er: 'ই-ৰিক্সা', bk: 'কুইক বাইক', cr: 'কাৰপুল',
       callTalk: 'কল আৰু কথা', fareTicket: 'ভাৰা আৰু টিকট', emptyMap: 'খালী মেপ',
@@ -668,7 +669,7 @@
       reelPosted: '🎬 ৰীল আপলোড হ’ল', loggedOut: 'লগআউট হ’ল', welcome: 'স্বাগতম'
     },
     hi: {
-      langAttr: 'hi', live: 'लाइव', offline: 'ऑफलाइन', h1: 'Assam Ride & Reels', loc: '📍 नगाँव, असम',
+      langAttr: 'hi', live: 'लाइव', offline: 'ऑफलाइन', h1: 'SafarSaathi', loc: '📍 नगाँव, असम',
       sos: '🚨 SOS', profile: '👤 प्रोफाइल', searchPh: 'नगाँव, गुवाहाटी, स्टेशन खोजें...',
       selectRide: 'राइड का प्रकार चुनें', er: 'ई-रिक्शा', bk: 'क्विक बाइक', cr: 'कारपूल',
       callTalk: 'कॉल व बात', fareTicket: 'किराया व टिकट', emptyMap: 'खाली मैप',
@@ -744,7 +745,9 @@
     locals: JSON.parse(localStorage.getItem('ss_erickshaws') || '[]'),
     cars: JSON.parse(localStorage.getItem('ss_rides') || '[]'),
     tickets: JSON.parse(localStorage.getItem('ss_bookings') || '[]'),
-    reels: (JSON.parse(localStorage.getItem('ss_v11_reels') || 'null') || DEFAULT_2_REELS).slice(0, 2),
+    reels: JSON.parse(localStorage.getItem('ss_v13_reels') || 'null') || DEFAULT_2_REELS,
+    reelCycleIdx: 0,
+    reelOrder: [],
     lat: 26.3464, lng: 92.6840,
     selfie: false, frontPic: '', backPic: '',
     reelMediaUrl: '', reelMediaType: 'image',
@@ -822,7 +825,21 @@
     window._t = setTimeout(() => { el.style.display = 'none'; }, 2400);
   }
 
+
+  function stopAllReelsAudioAndVideo() {
+    document.querySelectorAll('#reels-snap-container video, video').forEach(v => {
+      try {
+        v.pause();
+        v.muted = true;
+        v.currentTime = 0;
+      } catch (e) {}
+    });
+  }
+
   function openMainView(v) {
+    if (v !== 'reels') {
+      stopAllReelsAudioAndVideo();
+    }
     st.view = v;
     ['rider', 'driver', 'reels', 'tickets', 'profile'].forEach(id => {
       document.getElementById('view-' + id).classList.toggle('active', id === v);
@@ -830,7 +847,13 @@
       if (tb) tb.classList.toggle('active', id === v);
     });
     const scroller = document.getElementById('main-scroll');
-    scroller.classList.toggle('reels-mode', v === 'reels');
+    const topHdr = document.querySelector('.top-bar');
+    const botDock = document.querySelector('.dock');
+    const isReels = (v === 'reels');
+    scroller.classList.toggle('reels-mode', isReels);
+    scroller.scrollTop = 0;
+    if (topHdr) topHdr.style.display = isReels ? 'none' : '';
+    if (botDock) botDock.style.display = isReels ? 'none' : '';
 
     if (v === 'rider') { renderFeed(); if (map) setTimeout(() => map.invalidateSize(), 120); }
     if (v === 'driver') renderDriver();
@@ -1103,24 +1126,44 @@
     });
   }
 
+  function buildLoopSequence(count) {
+    if (count <= 0) return [];
+    // Pass 1: sequential 0..count-1; Pass 2+: shuffled/random order across all items
+    const seq = Array.from({ length: count }, (_, idx) => idx);
+    const shuffled = [...seq];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return [...seq, ...shuffled];
+  }
+
+  function getOrderedReels() {
+    const n = st.reels.length;
+    if (!n) return [];
+    if (!Array.isArray(st.reelOrder) || st.reelOrder.length !== n * 2) {
+      st.reelOrder = buildLoopSequence(n);
+    }
+    return st.reelOrder.map(idx => ({ reel: st.reels[idx % n], origIdx: idx % n }));
+  }
+
   function renderReels() {
     const box = document.getElementById('reels-snap-container');
-    const items = st.reels.slice(0, 2);
-    box.innerHTML = items.map((r, i) => `
+    const ordered = getOrderedReels();
+    box.innerHTML = ordered.map(({ reel: r, origIdx }) => `
       <div class="shorts-slide">
         ${r.mediaType === 'video' && r.mediaUrl
-          ? `<video src="${r.mediaUrl}" playsinline loop preload="auto" onclick="this.muted=false;this.paused?this.play():this.pause()"></video>`
+          ? `<video src="${r.mediaUrl}" playsinline preload="auto" onclick="this.muted=false;this.paused?this.play():this.pause()" onended="advanceToNextReel(this)"></video>`
           : (r.mediaUrl ? `<img src="${r.mediaUrl}" alt="Reel">` : '')}
         <div class="shorts-hud">
           <div class="shorts-meta">
-            <div style="font-size:0.78rem;font-weight:900;">@${r.user}</div>
-            <div style="font-size:0.7rem;color:#fde047;font-weight:800;">📍 ${r.place}</div>
-            <div style="font-size:0.76rem;margin-top:3px;">${r.msg}</div>
+            <div style="font-size:0.84rem;font-weight:900;">@${r.user}</div>
+            <div style="font-size:0.76rem;opacity:0.95;margin-top:2px;">${r.place} • ${r.msg}</div>
           </div>
           <div class="shorts-rail">
-            <button class="shorts-circle" onclick="likeReel(${i})">${r.liked ? '❤️' : '🤍'}</button>
+            <button class="shorts-circle" onclick="likeReel(${origIdx})">${r.liked ? '❤️' : '🤍'}</button>
             <span class="shorts-lbl">${r.likes}</span>
-            <button class="shorts-circle" onclick="openShareHub(${i})">📸</button>
+            <button class="shorts-circle" onclick="openShareHub(${origIdx})">↗️</button>
             <span class="shorts-lbl">${i18nText('shareIg')}</span>
           </div>
         </div>
@@ -1133,11 +1176,26 @@
     playVisibleReelVideo();
   }
 
+  function advanceToNextReel(videoEl) {
+    const box = document.getElementById('reels-snap-container');
+    if (!box || !videoEl) return;
+    const slide = videoEl.parentElement;
+    const nextSlide = slide && slide.nextElementSibling;
+    if (nextSlide && nextSlide.classList.contains('shorts-slide')) {
+      box.scrollTo({ top: nextSlide.offsetTop, behavior: 'smooth' });
+    } else {
+      // Rebuild shuffled sequence and loop back smoothly
+      st.reelOrder = buildLoopSequence(st.reels.length);
+      renderReels();
+      box.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
   function likeReel(i) {
     const r = st.reels[i]; if (!r) return;
     r.liked = !r.liked;
     r.likes = Math.max(0, (r.likes || 0) + (r.liked ? 1 : -1));
-    localStorage.setItem('ss_v11_reels', JSON.stringify(st.reels));
+    localStorage.setItem('ss_v13_reels', JSON.stringify(st.reels));
     renderReels();
   }
 
@@ -1202,6 +1260,7 @@
   }
 
   function openReelModal() {
+    stopAllReelsAudioAndVideo();
     if (!requireLogin()) return;
     st.reelMediaUrl = '';
     st.reelMediaType = 'image';
@@ -1234,8 +1293,9 @@
       place, msg, likes: 1, liked: true,
       mediaType: st.reelMediaType, mediaUrl: st.reelMediaUrl || 'map_ad.mp4'
     };
-    st.reels = [reel, st.reels[0] || DEFAULT_2_REELS[0]].slice(0, 2);
-    localStorage.setItem('ss_v11_reels', JSON.stringify(st.reels));
+    st.reels.unshift(reel);
+    st.reelOrder = buildLoopSequence(st.reels.length);
+    localStorage.setItem('ss_v13_reels', JSON.stringify(st.reels));
     closeMod('modal-reel');
     renderReels();
     showToast(i18nText('reelPosted'));
