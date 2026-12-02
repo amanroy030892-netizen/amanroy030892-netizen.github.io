@@ -87,18 +87,18 @@
     .view-pane.active { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
     #view-reels.view-pane.active { height: 100%; display: flex; flex-direction: column; }
 
-    .sec-title { font-size: 0.82rem; font-weight: 900; color: var(--ink); margin: 2px 0 5px; }
-    .cat-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 7px; flex-shrink: 0; }
+    .sec-title { display: none; }
+    .cat-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; flex-shrink: 0; }
     .cat-tile {
-      background: var(--tile-bg); border: 1.5px solid transparent; border-radius: 12px;
-      padding: 6px 5px 5px; text-align: center; cursor: pointer;
+      background: var(--tile-bg); border: 1.5px solid transparent; border-radius: 11px;
+      padding: 4px 4px; text-align: center; cursor: pointer;
     }
-    .cat-tile .c-ico { font-size: 1.45rem; display: block; }
-    .cat-tile .c-lbl { font-size: 0.72rem; font-weight: 800; color: #1f2937; display: block; margin-top: 3px; }
-    .cat-tile .c-sub { font-size: 0.56rem; font-weight: 700; color: #6b7280; display: block; }
+    .cat-tile .c-ico { font-size: 1.15rem; display: inline-block; margin-right: 4px; vertical-align: middle; }
+    .cat-tile .c-lbl { font-size: 0.7rem; font-weight: 800; color: #1f2937; display: inline; vertical-align: middle; }
+    .cat-tile .c-sub { display: none; }
     .cat-tile.picked { background: #fef9c3; border-color: #eab308; }
 
-    .map-box { flex: 1; min-height: 260px; border-radius: 16px; overflow: hidden; border: 1.5px solid #e5e7eb; position: relative; margin-bottom: 8px; }
+    .map-box { flex: 1; min-height: 360px; height: 100%; border-radius: 16px; overflow: hidden; border: 1.5px solid #e5e7eb; position: relative; margin-bottom: 6px; }
     #live-map { width: 100%; height: 100%; z-index: 1; }
     .map-pill {
       position: absolute; top: 8px; left: 8px; z-index: 450;
@@ -312,11 +312,32 @@
         <div id="live-map"></div>
       </div>
 
-      <div class="card-head">
-        <h3 id="feed-heading">🛺 Live E-Rickshaws</h3>
-        <span class="badge" id="feed-badge">0 Live</span>
+      <div id="rider-local-map-wrap" style="flex:1;display:flex;flex-direction:column;min-height:0;">
+        <div class="map-box" style="margin-bottom:0;">
+          <div class="map-pill" id="map-count">🟢 Live Vehicles</div>
+          <div id="live-map"></div>
+        </div>
+        <div id="feed-list" style="display:none;"></div>
       </div>
-      <div id="feed-list" style="max-height:74px;overflow-y:auto;scrollbar-width:none;flex-shrink:0;"></div>
+
+      <div id="rider-carpool-board" style="display:none;flex:1;flex-direction:column;overflow-y:auto;scrollbar-width:none;">
+        <div class="card" style="padding:10px 12px;margin-bottom:8px;">
+          <div class="card-head" style="margin-bottom:6px;">
+            <h3 id="feed-heading">🚗 Carpool Tickets</h3>
+            <span class="badge amber" id="feed-badge">0 Rides</span>
+          </div>
+          <div id="carpool-rides-list"></div>
+        </div>
+
+        <div class="card" id="carpool-live-trip-box" style="display:none;padding:10px 12px;background:#fef9c3;border-color:#facc15;">
+          <div class="card-head" style="margin-bottom:4px;">
+            <h3 id="t-trip-loc-title">📍 Live Trip Location</h3>
+            <span class="badge" id="t-trip-status-badge">On Trip</span>
+          </div>
+          <p id="carpool-live-trip-info" style="font-size:0.74rem;font-weight:800;color:#111827;margin-bottom:6px;"></p>
+          <div id="carpool-trip-map" style="height:125px;border-radius:10px;overflow:hidden;border:1px solid #eab308;"></div>
+        </div>
+      </div>
     </div>
 
     <!-- 2. DRIVER TAB -->
@@ -981,10 +1002,45 @@
     document.getElementById('map-count').innerText = `🟢 ${approvedLocals.length} • ${approvedCars.length} • ${i18nText('live')}`;
   }
 
+  let tripMap = null, tripMarker = null;
+
+  function initCarpoolTripMap(activeTkt) {
+    if (!activeTkt || typeof L === 'undefined') return;
+    if (!tripMap) {
+      tripMap = L.map('carpool-trip-map', { zoomControl: false, attributionControl: false }).setView([st.lat, st.lng], 14);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(tripMap);
+      tripMarker = L.circleMarker([st.lat, st.lng], { radius: 7, fillColor: '#16a34a', color: '#fff', weight: 2, fillOpacity: 1 }).addTo(tripMap);
+    } else {
+      tripMarker.setLatLng([st.lat, st.lng]);
+      tripMap.setView([st.lat, st.lng], 14);
+    }
+    setTimeout(() => { if (tripMap) tripMap.invalidateSize(); }, 100);
+  }
+
+  function renderCarpoolLiveTripStatus() {
+    const tripBox = document.getElementById('carpool-live-trip-box');
+    const tripInfo = document.getElementById('carpool-live-trip-info');
+    if (!tripBox || !tripInfo) return;
+    const latestTkt = st.tickets && st.tickets[0];
+    if (latestTkt) {
+      tripBox.style.display = 'block';
+      tripInfo.innerText = `${latestTkt.origin} ➔ ${latestTkt.destination} • ${latestTkt.vehicleNumber} • GPS (${st.lat.toFixed(4)}, ${st.lng.toFixed(4)})`;
+      initCarpoolTripMap(latestTkt);
+    } else {
+      tripBox.style.display = 'none';
+    }
+  }
+
   function pickVehicleMode(m) {
     st.vMode = m;
     ['rickshaw', 'bike', 'car'].forEach(x => document.getElementById('m-' + x).classList.toggle('picked', x === m));
+    const isCar = (m === 'car');
+    document.getElementById('rider-local-map-wrap').style.display = isCar ? 'none' : 'flex';
+    document.getElementById('rider-carpool-board').style.display = isCar ? 'flex' : 'none';
     renderFeed();
+    if (!isCar && map) {
+      setTimeout(() => map.invalidateSize(), 80);
+    }
   }
 
   function renderFeed() {
@@ -992,6 +1048,7 @@
     const h = document.getElementById('feed-heading');
     const b = document.getElementById('feed-badge');
     const box = document.getElementById('feed-list');
+    const carBox = document.getElementById('carpool-rides-list');
 
     if (st.vMode === 'rickshaw') {
       h.innerText = i18nText('liveEr');
@@ -1025,19 +1082,22 @@
       h.innerText = i18nText('liveCr');
       const list = st.cars.filter(r => isApprovedItem(r) && (!q || JSON.stringify(r).toLowerCase().includes(q)));
       b.innerText = `${list.length} ${i18nText('live')}`;
-      box.innerHTML = list.map(r => `
-        <div class="ride-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <div>
-              <strong>${r.origin} ➔ ${r.destination}</strong> <span class="badge">${i18nText('approvedLive')}</span>
-              <div style="font-size:0.72rem;color:var(--muted);margin-top:2px;">${r.vehicleModel} (${r.vehicleNumber}) • ${r.driverName}</div>
+      if (carBox) {
+        carBox.innerHTML = list.map(r => `
+          <div class="ride-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <strong>${r.origin} ➔ ${r.destination}</strong> <span class="badge">${i18nText('approvedLive')}</span>
+                <div style="font-size:0.72rem;color:var(--muted);margin-top:2px;">${r.vehicleModel} (${r.vehicleNumber}) • ${r.driverName}</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:0.98rem;font-weight:900;color:#111827;">₹${r.farePerSeat}</div>
+                <button class="btn btn-sun" style="width:auto;padding:5px 10px;font-size:0.72rem;margin-top:3px;" onclick="openTicketModal('${r.id}')">🎟️</button>
+              </div>
             </div>
-            <div style="text-align:right;">
-              <div style="font-size:0.98rem;font-weight:900;color:#111827;">₹${r.farePerSeat}</div>
-              <button class="btn btn-sun" style="width:auto;padding:5px 10px;font-size:0.72rem;margin-top:3px;" onclick="openTicketModal('${r.id}')">🎟️</button>
-            </div>
-          </div>
-        </div>`).join('');
+          </div>`).join('');
+      }
+      renderCarpoolLiveTripStatus();
     }
   }
 
@@ -1076,6 +1136,7 @@
     if (rtdb) rtdb.ref('ss_bookings/' + id).set(tkt).catch(() => {});
     closeMod('modal-ticket');
     showToast(`🎟️ PIN: ${pin}`);
+    renderCarpoolLiveTripStatus();
     openMainView('tickets');
   }
 
