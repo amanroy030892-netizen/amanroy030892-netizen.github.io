@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SafarSaathi · Assam Transit & Carpooling</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9; --dark: #0f172a; --blue: #1d4ed8; --blue-light: #dbeafe;
+      --green: #15803d; --green-light: #dcfce7; --amber: #b45309; --amber-light: #fef3c7;
+      --red: #dc2626; --border: #e2e8f0; --muted: #64748b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--dark); min-height: 100vh; padding-bottom: 32px; }
+    header { background: var(--dark); color: #fff; padding: 12px 14px; position: sticky; top: 0; z-index: 1000; border-bottom: 2px solid #3b82f6; }
+    .hdr-row { max-width: 960px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.15rem; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .hdr-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .lang-btn, .role-btn { border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.1); color: #fff; padding: 5px 9px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+    .lang-btn.active { background: #3b82f6; border-color: #60a5fa; }
+    .role-btn { background: #16a34a; border-color: #22c55e; }
+    .role-btn.driver { background: #d97706; border-color: #f59e0b; }
+    .tabs { max-width: 960px; margin: 10px auto 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0 12px; }
+    .tab-btn { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 9px 4px; font-size: 0.78rem; font-weight: 700; color: var(--muted); cursor: pointer; text-align: center; }
+    .tab-btn.active { background: var(--dark); color: #fff; border-color: var(--dark); }
+    main { max-width: 960px; margin: 12px auto 0; padding: 0 12px; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(15,23,42,0.04); }
+    h2 { font-size: 1.08rem; margin-bottom: 8px; color: var(--dark); }
+    .sub { font-size: 0.84rem; color: var(--muted); margin-bottom: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 4px; }
+    input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 0.9rem; margin-bottom: 10px; background: #fff; }
+    .btn { width: 100%; padding: 11px 14px; border: 0; border-radius: 10px; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-amber { background: var(--amber); color: #fff; }
+    .btn-outline { background: #f8fafc; color: var(--dark); border: 1px solid #cbd5e1; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+    .b-green { background: var(--green-light); color: var(--green); }
+    .b-blue { background: var(--blue-light); color: var(--blue); }
+    .b-amber { background: var(--amber-light); color: var(--amber); }
+    #radar-map { width: 100%; height: 260px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 12px; }
+    .list-item { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: #fafafa; }
+    .list-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+    .plate { font-family: monospace; background: #fef08a; color: #0f172a; border: 1px solid #eab308; padding: 2px 7px; border-radius: 5px; font-weight: 800; font-size: 0.8rem; }
+    .hidden { display: none !important; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.7); z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 14px; }
+    .modal { background: #fff; border-radius: 16px; max-width: 440px; width: 100%; padding: 18px; max-height: 90vh; overflow-y: auto; }
+    footer { max-width: 960px; margin: 20px auto 0; padding: 0 12px; text-align: center; font-size: 0.78rem; color: var(--muted); }
+    footer a { color: var(--blue); text-decoration: none; margin: 0 6px; }
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--dark); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; z-index: 3000; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="hdr-row">
+      <div class="brand">
+        <img src="icon-192.png" alt="SafarSaathi" />
+        <span>SafarSaathi</span>
+      </div>
+      <div class="hdr-controls">
+        <button class="lang-btn active" onclick="setLang('en', this)">EN</button>
+        <button class="lang-btn" onclick="setLang('hi', this)">हिं</button>
+        <button class="lang-btn" onclick="setLang('as', this)">অস</button>
+        <button id="role-toggle-btn" class="role-btn" onclick="toggleRole()">👤 Passenger Mode</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('radar', this)" data-i18n="tab_radar">🛺 Live Radar</button>
+    <button class="tab-btn" onclick="showTab('carpool', this)" data-i18n="tab_carpool">🚗 Carpool</button>
+    <button class="tab-btn" onclick="showTab('tickets', this)" data-i18n="tab_tickets">🎟️ Tickets</button>
+    <button class="tab-btn" onclick="showTab('profile', this)" data-i18n="tab_profile">🪪 Profile/KYC</button>
+  </div>
+
+  <main>
+    <!-- TAB 1: E-RICKSHAW & BIKE 12H LIVE RADAR -->
+    <section id="sec-radar">
+      <div class="card">
+        <div class="list-top">
+          <h2 data-i18n="radar_title">Live E-Rickshaw &amp; Bike Radar (Assam)</h2>
+          <span id="pass-mode-badge" class="badge b-green">Free Launch Mode</span>
+        </div>
+        <p class="sub" data-i18n="radar_sub">0% commission · Direct masked call · Pilot towns: Guwahati, Nagaon, Jorhat, Dibrugarh</p>
+        <div class="grid-2">
+          <div>
+            <label data-i18n="select_town">Pilot Town</label>
+            <select id="radar-town" onchange="centerMapOnTown()">
+              <option value="Guwahati">Guwahati</option>
+              <option value="Nagaon">Nagaon</option>
+              <option value="Jorhat">Jorhat</option>
+              <option value="Dibrugarh">Dibrugarh</option>
+            </select>
+          </div>
+          <div>
+            <label data-i18n="vehicle_filter">Vehicle Type</label>
+            <select id="radar-filter" onchange="renderRadarList()">
+              <option value="all">All (E-Rickshaw &amp; Bike)</option>
+              <option value="eRickshaw">E-Rickshaw</option>
+              <option value="bike">Bike</option>
+            </select>
+          </div>
+        </div>
+        <div id="radar-map"></div>
+        <div id="driver-radar-controls" class="hidden" style="border-top:1px solid var(--border);padding-top:12px;margin-top:8px;">
+          <h2>Go Online (12-Hour Live Duty Pass)</h2>
+          <div class="grid-2">
+            <div><label>Vehicle Type</label><select id="duty-vtype"><option value="eRickshaw">E-Rickshaw</option><option value="bike">Bike</option></select></div>
+            <div><label>Vehicle Number</label><input id="duty-vplate" placeholder="AS 01 ER 4021" /></div>
+          </div>
+          <div id="paid-utr-box" class="hidden">
+            <p class="sub">Paid Mode Active: Pay ₹100 (12h pass) via UPI (<strong>6901027507@nyes</strong>) or Razorpay and enter 12-digit UTR:</p>
+            <input id="duty-utr" maxlength="12" placeholder="12-digit UTR number" />
+          </div>
+          <button class="btn btn-green" onclick="goLiveRadar()">🟢 Activate 12h Live GPS Duty</button>
+        </div>
+        <div id="radar-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INTERCITY CARPOOLING -->
+    <section id="sec-carpool" class="hidden">
+      <div id="driver-post-carpool" class="card hidden">
+        <h2>Post Intercity Carpool Ride (1–7 Seats)</h2>
+        <div class="grid-2">
+          <div><label>Origin (From)</label><input id="cp-from" placeholder="Guwahati" /></div>
+          <div><label>Destination (To)</label><input id="cp-to" placeholder="Jorhat" /></div>
+          <div><label>Travel Date</label><input id="cp-date" type="date" /></div>
+          <div><label>Departure Time</label><input id="cp-time" type="time" /></div>
+          <div><label>Vehicle Model</label><input id="cp-model" placeholder="Toyota Innova / Swift Dzire" /></div>
+          <div><label>HSRP Number Plate</label><input id="cp-plate" placeholder="AS 01 AB 1234" /></div>
+          <div><label>Empty Seats (1–7)</label><select id="cp-seats"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option></select></div>
+          <div><label>Fare Per Seat (₹)</label><input id="cp-fare" type="number" min="50" value="350" /></div>
+        </div>
+        <label>Your Receiving UPI ID (Passengers pay you directly)</label>
+        <input id="cp-upi" placeholder="yourname@upi" />
+        <button class="btn btn-primary" onclick="postCarpool()">🚗 Publish Carpool Ride</button>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="cp_search_title">Search Intercity Carpool Rides</h2>
+        <div class="grid-2">
+          <div><label>From</label><input id="srch-from" placeholder="Guwahati" oninput="renderCarpools()" /></div>
+          <div><label>To</label><input id="srch-to" placeholder="Jorhat / Nagaon / Dibrugarh" oninput="renderCarpools()" /></div>
+        </div>
+        <div id="carpool-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TICKETS & BOOKINGS -->
+    <section id="sec-tickets" class="hidden">
+      <div class="card">
+        <h2>My Digital Boarding Passes &amp; Trips</h2>
+        <p class="sub">0% commission · Direct UPI/Cash settlement with driver</p>
+        <div id="tickets-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PROFILE, OTP & DRIVER KYC (DPDP 2023) -->
+    <section id="sec-profile" class="hidden">
+      <div class="card">
+        <h2>Account &amp; Driver KYC (DPDP Act 2023 Compliant)</h2>
+        <p class="sub">Only Masked Aadhaar is accepted. Full Aadhaar numbers are never stored.</p>
+        <div class="grid-2">
+          <div><label>Full Name</label><input id="prof-name" placeholder="Your Full Name" /></div>
+          <div><label>10-Digit Mobile (OTP / WhatsApp)</label><input id="prof-phone" maxlength="10" placeholder="9876543210" /></div>
+        </div>
+        <button class="btn btn-primary" onclick="saveProfile()" style="margin-bottom:14px;">Save Profile</button>
+
+        <h2 style="margin-top:10px;">Driver Verification (Optional for Passengers)</h2>
+        <div class="grid-2">
+          <div><label>Driving Licence (Front/Back Info)</label><input id="kyc-dl" placeholder="AS01 20200012345" /></div>
+          <div><label>Vehicle RC Number</label><input id="kyc-rc" placeholder="RC / Vehicle No." /></div>
+          <div><label>Masked Aadhaar (Last 4 digits only)</label><input id="kyc-aadhaar" maxlength="4" placeholder="XXXX" /></div>
+          <div><label>Upload Masked Aadhaar / DL Photo</label><input id="kyc-file" type="file" accept="image/*" /></div>
+        </div>
+        <button class="btn btn-amber" onclick="submitKyc()">🪪 Submit KYC for Admin Approval</button>
+        <p id="kyc-status-text" class="sub" style="margin-top:8px;"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>SafarSaathi · Assam Transit Network</span><br />
+    <a href="privacy.html">Privacy Policy</a> ·
+    <a href="terms.html">Terms</a> ·
+    <a href="refund.html">Refund Policy</a> ·
+    <a href="account-deletion.html">Delete Account</a>
+  </footer>
+
+  <!-- BOOKING MODAL -->
+  <div id="book-modal" class="modal-bg hidden">
+    <div class="modal">
+      <h2>Reserve Carpool Seat</h2>
+      <p id="book-ride-summary" class="sub"></p>
+      <label>Seats (1–7)</label>
+      <select id="book-seats" onchange="updateBookTotal()"></select>
+      <label>Boarding Point / Landmark</label>
+      <input id="book-board" placeholder="e.g. Khanapara" />
+      <label>Drop Point / Landmark</label>
+      <input id="book-drop" placeholder="e.g. ISBT Jorhat" />
+      <p id="book-total-text" style="font-weight:800;margin-bottom:10px;"></p>
+      <div class="grid-2">
+        <button class="btn btn-outline" onclick="closeBookModal()">Cancel</button>
+        <button class="btn btn-green" onclick="confirmBooking()">✅ Confirm &amp; Get Ticket</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MASKED CALL MODAL -->
+  <div id="call-modal" class="modal-bg hidden">
+    <div class="modal" style="text-align:center;">
+      <span class="badge b-blue">Agora Masked Voice Call</span>
+      <h2 id="call-target" style="margin-top:10px;">Connecting…</h2>
+      <p class="sub">Your phone number is hidden for privacy.</p>
+      <p id="call-timer" style="font-size:1.4rem;font-weight:800;margin:12px 0;">00:00</p>
+      <div class="grid-2">
+        <button class="btn btn-green" onclick="handshakeRide('confirmed')">✓ Confirm Ride</button>
+        <button class="btn btn-outline" onclick="handshakeRide('cancelled')">✕ End / Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const I18N = {
+      en: { tab_radar: '🛺 Live Radar', tab_carpool: '🚗 Carpool', tab_tickets: '🎟️ Tickets', tab_profile: '🪪 Profile/KYC', radar_title: 'Live E-Rickshaw & Bike Radar (Assam)', radar_sub: '0% commission · Direct masked call · Pilot towns: Guwahati, Nagaon, Jorhat, Dibrugarh', select_town: 'Pilot Town', vehicle_filter: 'Vehicle Type', cp_search_title: 'Search Intercity Carpool Rides' },
+      hi: { tab_radar: '🛺 लाइव रडार', tab_carpool: '🚗 कारपूल', tab_tickets: '🎟️ टिकट', tab_profile: '🪪 प्रोफ़ाइल/KYC', radar_title: 'लाइव ई-रिक्शा और बाइक रडार (असम)', radar_sub: '0% कमीशन · मास्क्ड कॉल · पायलट शहर: गुवाहाटी, नगांव, जोरहाट, डिब्रूगढ़', select_town: 'शहर चुनें', vehicle_filter: 'वाहन प्रकार', cp_search_title: 'इंटर-सिटी कारपूल खोजें' },
+      as: { tab_radar: '🛺 লাইভ ৰাডাৰ', tab_carpool: '🚗 কাৰপুল', tab_tickets: '🎟️ টিকট', tab_profile: '🪪 প্ৰফাইল/KYC', radar_title: 'লাইভ ই-ৰিক্সা আৰু বাইক ৰাডাৰ (অসম)', radar_sub: '০% কমিছন · মাস্কড কল · পাইলট চহৰ: গুৱাহাটী, নগাঁও, যোৰহাট, ডিব্ৰুগড়', select_town: 'চহৰ বাছনি কৰক', vehicle_filter: 'বাহনৰ প্ৰকাৰ', cp_search_title: 'আন্তঃচহৰ কাৰপুল বিচাৰক' }
+    };
+    const TOWNS = { Guwahati: [26.1445, 91.7362], Nagaon: [26.3464, 92.6840], Jorhat: [26.7509, 94.2037], Dibrugarh: [27.4728, 94.9120] };
+    let role = 'passenger', map = null, markers = [], activeCallTimer = null, bookingRideId = null;
+
+    function storeGet(k, def) { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } }
+    function storeSet(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+    function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 2800); }
+
+    function setLang(lang, btn) {
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const dict = I18N[lang] || I18N.en;
+      document.querySelectorAll('[data-i18n]').forEach(el => { const k = el.getAttribute('data-i18n'); if (dict[k]) el.textContent = dict[k]; });
+    }
+
+    function toggleRole() {
+      role = role === 'passenger' ? 'driver' : 'passenger';
+      const btn = document.getElementById('role-toggle-btn');
+      btn.textContent = role === 'driver' ? '🚗 Driver Mode' : '👤 Passenger Mode';
+      btn.classList.toggle('driver', role === 'driver');
+      document.getElementById('driver-radar-controls').classList.toggle('hidden', role !== 'driver');
+      document.getElementById('driver-post-carpool').classList.toggle('hidden', role !== 'driver');
+    }
+
+    function showTab(name, btn) {
+      ['radar', 'carpool', 'tickets', 'profile'].forEach(id => document.getElementById('sec-' + id).classList.toggle('hidden', id !== name));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (name === 'radar' && map) setTimeout(() => map.invalidateSize(), 150);
+    }
+
+    function initMap() {
+      if (typeof L === 'undefined') return;
+      map = L.map('radar-map').setView(TOWNS.Guwahati, 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+      renderRadarList();
+    }
+
+    function centerMapOnTown() {
+      const town = document.getElementById('radar-town').value;
+      if (map && TOWNS[town]) map.setView(TOWNS[town], 13);
+      renderRadarList();
+    }
+
+    function syncAdminPolicy() {
+      const cfg = storeGet('ss_pass_policy', { mode: 'free' });
+      const badge = document.getElementById('pass-mode-badge');
+      badge.textContent = cfg.mode === 'paid' ? 'Paid Pass Mode (₹100 / 12h)' : 'Free Launch Mode';
+      badge.className = 'badge ' + (cfg.mode === 'paid' ? 'b-amber' : 'b-green');
+      document.getElementById('paid-utr-box').classList.toggle('hidden', cfg.mode !== 'paid');
+    }
+
+    function goLiveRadar() {
+      const prof = storeGet('ss_profile', {});
+      if (!prof.name || !prof.phone) return toast('Please save your Profile (Name & Mobile) first.');
+      const cfg = storeGet('ss_pass_policy', { mode: 'free' });
+      const utr = document.getElementById('duty-utr').value.trim();
+      if (cfg.mode === 'paid' && !/^\d{12}$/.test(utr)) return toast('Enter a valid 12-digit UTR for ₹100 pass.');
+      const plate = document.getElementById('duty-vplate').value.trim().toUpperCase();
+      if (!plate) return toast('Enter your vehicle number.');
+      const town = document.getElementById('radar-town').value;
+      const base = TOWNS[town] || TOWNS.Guwahati;
+      const list = storeGet('ss_radar_drivers', []).filter(d => d.phone !== prof.phone);
+      list.push({ id: 'DRV-' + Date.now(), name: prof.name, phone: prof.phone, town, type: document.getElementById('duty-vtype').value, plate, lat: base[0] + (Math.random()-0.5)*0.02, lng: base[1] + (Math.random()-0.5)*0.02, expiresAt: Date.now() + 12*3600*1000, utr: utr || 'FREE' });
+      storeSet('ss_radar_drivers', list);
+      renderRadarList();
+      toast('12-Hour Live Radar Duty Activated!');
+    }
+
+    function renderRadarList() {
+      const town = document.getElementById('radar-town').value;
+      const filter = document.getElementById('radar-filter').value;
+      const now = Date.now();
+      const drivers = storeGet('ss_radar_drivers', []).filter(d => d.expiresAt > now && d.town === town && (filter === 'all' || d.type === filter));
+      markers.forEach(m => map && map.removeLayer(m));
+      markers = [];
+      const container = document.getElementById('radar-list');
+      if (!drivers.length) {
+        container.innerHTML = '<p class="sub">No active vehicles in ' + town + ' right now. Switch to Driver Mode to go live.</p>';
+        return;
+      }
+      container.innerHTML = drivers.map(d => {
+        if (map && typeof L !== 'undefined') markers.push(L.marker([d.lat, d.lng]).addTo(map).bindPopup(`${d.name} (${d.plate})`));
+        return `<div class="list-item"><div class="list-top"><strong>${d.type === 'bike' ? '🏍️ Bike' : '🛺 E-Rickshaw'} · ${d.name}</strong><span class="plate">${d.plate}</span></div><button class="btn btn-primary" onclick="startMaskedCall('${d.name}','${d.plate}')">📞 Masked In-App Call</button></div>`;
+      }).join('');
+    }
+
+    function startMaskedCall(name, plate) {
+      document.getElementById('call-target').textContent = `${name} (${plate})`;
+      document.getElementById('call-modal').classList.remove('hidden');
+      let sec = 0;
+      clearInterval(activeCallTimer);
+      activeCallTimer = setInterval(() => { sec++; document.getElementById('call-timer').textContent = `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`; }, 1000);
+    }
+
+    function handshakeRide(status) {
+      clearInterval(activeCallTimer);
+      document.getElementById('call-modal').classList.add('hidden');
+      toast(status === 'confirmed' ? 'Ride Confirmed! Driver on the way.' : 'Call ended.');
+    }
+
+    function postCarpool() {
+      const prof = storeGet('ss_profile', {});
+      if (!prof.name || !prof.phone) return toast('Save your Profile first.');
+      const from = document.getElementById('cp-from').value.trim(), to = document.getElementById('cp-to').value.trim();
+      const date = document.getElementById('cp-date').value, time = document.getElementById('cp-time').value;
+      const model = document.getElementById('cp-model').value.trim(), plate = document.getElementById('cp-plate').value.trim().toUpperCase();
+      const seats = Number(document.getElementById('cp-seats').value), fare = Number(document.getElementById('cp-fare').value);
+      const upi = document.getElementById('cp-upi').value.trim();
+      if (!from || !to || !date || !model || !plate || !fare) return toast('Fill all required carpool fields.');
+      const rides = storeGet('ss_carpools', []);
+      rides.unshift({ id: 'CP-' + Date.now(), driverName: prof.name, driverPhone: prof.phone, from, to, date, time, model, plate, seatsTotal: seats, seatsAvailable: seats, fare, upi: upi || 'Pay Direct' });
+      storeSet('ss_carpools', rides);
+      renderCarpools();
+      toast('Carpool ride published!');
+    }
+
+    function renderCarpools() {
+      const qFrom = document.getElementById('srch-from').value.trim().toLowerCase();
+      const qTo = document.getElementById('srch-to').value.trim().toLowerCase();
+      const rides = storeGet('ss_carpools', []).filter(r => r.seatsAvailable > 0 && (!qFrom || r.from.toLowerCase().includes(qFrom)) && (!qTo || r.to.toLowerCase().includes(qTo)));
+      const el = document.getElementById('carpool-list');
+      if (!rides.length) { el.innerHTML = '<p class="sub">No active carpool rides found. Switch to Driver Mode to post a ride.</p>'; return; }
+      el.innerHTML = rides.map(r => `<div class="list-item"><div class="list-top"><strong>${r.from} ➔ ${r.to}</strong><span class="badge b-blue">₹${r.fare}/seat · ${r.seatsAvailable} left</span></div><p class="sub">${r.date} ${r.time || ''} · ${r.model} <span class="plate">${r.plate}</span> · Driver: ${r.driverName}</p><button class="btn btn-green" onclick="openBookModal('${r.id}')">🎟️ Book Seat (0% Fee)</button></div>`).join('');
+    }
+
+    function openBookModal(id) {
+      const r = storeGet('ss_carpools', []).find(x => x.id === id);
+      if (!r) return;
+      bookingRideId = id;
+      document.getElementById('book-ride-summary').textContent = `${r.from} ➔ ${r.to} (${r.model} · ₹${r.fare}/seat)`;
+      const sel = document.getElementById('book-seats');
+      sel.innerHTML = Array.from({ length: r.seatsAvailable }, (_, i) => `<option value="${i+1}">${i+1} Seat(s)</option>`).join('');
+      updateBookTotal();
+      document.getElementById('book-modal').classList.remove('hidden');
+    }
+    function updateBookTotal() {
+      const r = storeGet('ss_carpools', []).find(x => x.id === bookingRideId);
+      const count = Number(document.getElementById('book-seats').value || 1);
+      if (r) document.getElementById('book-total-text').textContent = `Direct Pay to Driver (${r.upi}): ₹${count * r.fare}`;
+    }
+    function closeBookModal() { document.getElementById('book-modal').classList.add('hidden'); }
+
+    function confirmBooking() {
+      const prof = storeGet('ss_profile', {});
+      if (!prof.name || !prof.phone) return toast('Save your Profile first.');
+      const count = Number(document.getElementById('book-seats').value || 1);
+      const board = document.getElementById('book-board').value.trim(), drop = document.getElementById('book-drop').value.trim();
+      if (!board || !drop) return toast('Enter boarding and drop landmarks.');
+      const rides = storeGet('ss_carpools', []);
+      const idx = rides.findIndex(x => x.id === bookingRideId);
+      if (idx === -1 || rides[idx].seatsAvailable < count) return toast('Seats no longer available.');
+      const r = rides[idx];
+      const startSeat = r.seatsTotal - r.seatsAvailable + 1;
+      const seatNums = Array.from({ length: count }, (_, i) => 'Seat #' + (startSeat + i)).join(', ');
+      r.seatsAvailable -= count;
+      storeSet('ss_carpools', rides);
+      const tickets = storeGet('ss_tickets', []);
+      const pin = Math.floor(1000 + Math.random() * 9000);
+      tickets.unshift({ ticketCode: 'SS-CP-' + String(Date.now()).slice(-6), route: `${r.from} ➔ ${r.to}`, date: `${r.date} ${r.time || ''}`, plate: r.plate, model: r.model, seats: seatNums, total: count * r.fare, board, drop, pin, driverName: r.driverName, driverPhone: r.driverPhone });
+      storeSet('ss_tickets', tickets);
+      closeBookModal();
+      renderCarpools();
+      renderTickets();
+      toast('Seat Booked! Check Tickets tab.');
+    }
+
+    function renderTickets() {
+      const tickets = storeGet('ss_tickets', []);
+      const el = document.getElementById('tickets-list');
+      if (!tickets.length) { el.innerHTML = '<p class="sub">No tickets booked yet.</p>'; return; }
+      el.innerHTML = tickets.map(t => `<div class="list-item"><div class="list-top"><strong>${t.ticketCode} · ${t.route}</strong><span class="badge b-green">PIN: ${t.pin}</span></div><p class="sub">${t.date} · ${t.seats} · ${t.model} <span class="plate">${t.plate}</span><br>Pickup: ${t.board} ➔ Drop: ${t.drop} · Total: ₹${t.total}</p><div class="grid-2"><button class="btn btn-outline" onclick="window.print()">🖨️ Print / Save PDF</button><a class="btn btn-green" style="text-align:center;text-decoration:none;" target="_blank" href="https://wa.me/?text=${encodeURIComponent(`SafarSaathi Ticket ${t.ticketCode}: ${t.route} (${t.seats}), PIN: ${t.pin}`)}">💬 Share WhatsApp</a></div></div>`).join('');
+    }
+
+    function saveProfile() {
+      const name = document.getElementById('prof-name').value.trim(), phone = document.getElementById('prof-phone').value.trim();
+      if (!name || !/^\d{10}$/.test(phone)) return toast('Enter valid name and 10-digit mobile.');
+      storeSet('ss_profile', { name, phone });
+      toast('Profile saved!');
+    }
+
+    function submitKyc() {
+      const prof = storeGet('ss_profile', {});
+      const dl = document.getElementById('kyc-dl').value.trim(), rc = document.getElementById('kyc-rc').value.trim(), aadhaar = document.getElementById('kyc-aadhaar').value.trim();
+      if (!prof.phone || !dl || !rc || !/^\d{4}$/.test(aadhaar)) return toast('Enter profile, DL, RC and last 4 digits of Masked Aadhaar.');
+      const queue = storeGet('ss_kyc_queue', []).filter(k => k.phone !== prof.phone);
+      queue.unshift({ name: prof.name, phone: prof.phone, dl, rc, maskedAadhaar: 'XXXX-XXXX-' + aadhaar, status: 'pending', submittedAt: new Date().toISOString() });
+      storeSet('ss_kyc_queue', queue);
+      document.getElementById('kyc-status-text').textContent = 'KYC Status: Pending Admin Approval';
+      toast('KYC submitted for Admin review.');
+    }
+
+    window.addEventListener('load', () => {
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+      const prof = storeGet('ss_profile', {});
+      if (prof.name) document.getElementById('prof-name').value = prof.name;
+      if (prof.phone) document.getElementById('prof-phone').value = prof.phone;
+      syncAdminPolicy();
+      initMap();
+      renderCarpools();
+      renderTickets();
+    });
+  </script>
+</body>
+</html>
