@@ -2196,7 +2196,34 @@ Manage and publish the sponsor video ad shown on the Profile home screen:
       }
       const w = window.open('', '_blank', 'width=500,height=600');
       if (w) {
-        w.document.write('<html><head><title>Aadhaar KYC - ' + (u.name || uid) + '</title></head><body style="margin:0;background:#0f172a;color:#fff;font-family:sans-serif;text-align:center;padding:20px;"><h3>🪪 Aadhaar Document: ' + (u.name || '') + ' (+91 ' + uid + ')</h3><img src="' + u.aadhaarPhotoData + '" style="max-width:95%;border-radius:12px;border:2px solid #22c55e;"/><br><br><button onclick="window.close()" style="padding:10px 20px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">Close</button></body></html>');
+        w.document.write('<html><head><title>Aadhaar KYC - ' + (u.name || uid) + '</title></head><body style="margin:0;background:#0f172a;color:#fff;font-family:sans-serif;text-align:center;padding:20px;"><h3>🪪 Aadhaar Document: ' + (u.name || '') + ' (+91 ' + uid + ')</h3><img src="' + u.aadhaarPhotoData + '" style="max-width:95%;border-radius:12px;border:2px solid #22c55e;"/><br><br><button onclick="window.close()" style="padding:10px 20px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">Close</button>
+<div id="ss-admin-mode-bar" style="position:fixed;bottom:14px;right:14px;z-index:9999;background:#0f172a;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.25);font-size:12px;display:flex;align-items:center;gap:8px;border:1px solid #3b82f6;">
+  <span>Mode: <strong id="ss-adm-mode-txt">FREE</strong></span>
+  <button onclick="window.ssToggleAdminPassMode('free')" style="background:#16a34a;color:#fff;border:0;border-radius:6px;padding:5px 8px;font-weight:700;cursor:pointer;">Free</button>
+  <button onclick="window.ssToggleAdminPassMode('paid')" style="background:#d97706;color:#fff;border:0;border-radius:6px;padding:5px 8px;font-weight:700;cursor:pointer;">Paid ₹100</button>
+</div>
+<script>
+window.ssToggleAdminPassMode = function(mode) {
+  try { localStorage.setItem('ss_pass_policy_mode', mode); } catch(e){}
+  var el = document.getElementById('ss-adm-mode-txt');
+  if (el) el.textContent = mode.toUpperCase();
+  try {
+    if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
+      firebase.firestore().doc('config/passPolicy').set({ mode: mode, updatedAt: Date.now() }, { merge: true });
+    }
+  } catch(e){}
+  if (typeof showAdminToast === 'function') showAdminToast('Pass Mode updated to ' + mode.toUpperCase());
+};
+(function(){
+  try {
+    var m = localStorage.getItem('ss_pass_policy_mode') || 'free';
+    var el = document.getElementById('ss-adm-mode-txt');
+    if (el) el.textContent = m.toUpperCase();
+  } catch(e){}
+})();
+</script>
+
+</body></html>');
       }
     }
 
@@ -2780,5 +2807,32 @@ Manage and publish the sponsor video ad shown on the Profile home screen:
     });
 
 </script>
+
+<div id="ss-admin-mode-bar" style="position:fixed;bottom:14px;right:14px;z-index:9999;background:#0f172a;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.25);font-size:12px;display:flex;align-items:center;gap:8px;border:1px solid #3b82f6;">
+  <span>Mode: <strong id="ss-adm-mode-txt">FREE</strong></span>
+  <button onclick="window.ssToggleAdminPassMode('free')" style="background:#16a34a;color:#fff;border:0;border-radius:6px;padding:5px 8px;font-weight:700;cursor:pointer;">Free</button>
+  <button onclick="window.ssToggleAdminPassMode('paid')" style="background:#d97706;color:#fff;border:0;border-radius:6px;padding:5px 8px;font-weight:700;cursor:pointer;">Paid ₹100</button>
+</div>
+<script>
+window.ssToggleAdminPassMode = function(mode) {
+  try { localStorage.setItem('ss_pass_policy_mode', mode); } catch(e){}
+  var el = document.getElementById('ss-adm-mode-txt');
+  if (el) el.textContent = mode.toUpperCase();
+  try {
+    if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
+      firebase.firestore().doc('config/passPolicy').set({ mode: mode, updatedAt: Date.now() }, { merge: true });
+    }
+  } catch(e){}
+  if (typeof showAdminToast === 'function') showAdminToast('Pass Mode updated to ' + mode.toUpperCase());
+};
+(function(){
+  try {
+    var m = localStorage.getItem('ss_pass_policy_mode') || 'free';
+    var el = document.getElementById('ss-adm-mode-txt');
+    if (el) el.textContent = m.toUpperCase();
+  } catch(e){}
+})();
+</script>
+
 </body>
 </html>
