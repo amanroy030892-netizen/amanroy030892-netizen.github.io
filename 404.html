@@ -87,18 +87,18 @@
     .view-pane.active { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
     #view-reels.view-pane.active { height: 100%; display: flex; flex-direction: column; }
 
-    .sec-title { font-size: 0.9rem; font-weight: 900; color: var(--ink); margin: 6px 0 8px; }
-    .cat-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .sec-title { font-size: 0.82rem; font-weight: 900; color: var(--ink); margin: 2px 0 5px; }
+    .cat-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 7px; flex-shrink: 0; }
     .cat-tile {
-      background: var(--tile-bg); border: 1.5px solid transparent; border-radius: 14px;
-      padding: 9px 6px 8px; text-align: center; cursor: pointer;
+      background: var(--tile-bg); border: 1.5px solid transparent; border-radius: 12px;
+      padding: 6px 5px 5px; text-align: center; cursor: pointer;
     }
     .cat-tile .c-ico { font-size: 1.45rem; display: block; }
     .cat-tile .c-lbl { font-size: 0.72rem; font-weight: 800; color: #1f2937; display: block; margin-top: 3px; }
     .cat-tile .c-sub { font-size: 0.56rem; font-weight: 700; color: #6b7280; display: block; }
     .cat-tile.picked { background: #fef9c3; border-color: #eab308; }
 
-    .map-box { height: 145px; border-radius: 14px; overflow: hidden; border: 1.5px solid #e5e7eb; position: relative; margin-bottom: 8px; flex-shrink: 0; }
+    .map-box { flex: 1; min-height: 260px; border-radius: 16px; overflow: hidden; border: 1.5px solid #e5e7eb; position: relative; margin-bottom: 8px; }
     #live-map { width: 100%; height: 100%; z-index: 1; }
     .map-pill {
       position: absolute; top: 8px; left: 8px; z-index: 450;
@@ -316,7 +316,7 @@
         <h3 id="feed-heading">🛺 Live E-Rickshaws</h3>
         <span class="badge" id="feed-badge">0 Live</span>
       </div>
-      <div id="feed-list" style="flex:1;overflow-y:auto;scrollbar-width:none;"></div>
+      <div id="feed-list" style="max-height:74px;overflow-y:auto;scrollbar-width:none;flex-shrink:0;"></div>
     </div>
 
     <!-- 2. DRIVER TAB -->
@@ -746,8 +746,7 @@
     cars: JSON.parse(localStorage.getItem('ss_rides') || '[]'),
     tickets: JSON.parse(localStorage.getItem('ss_bookings') || '[]'),
     reels: JSON.parse(localStorage.getItem('ss_v13_reels') || 'null') || DEFAULT_2_REELS,
-    reelCycleIdx: 0,
-    reelOrder: [],
+    reelPassCounter: 0,
     lat: 26.3464, lng: 92.6840,
     selfie: false, frontPic: '', backPic: '',
     reelMediaUrl: '', reelMediaType: 'image',
@@ -855,7 +854,7 @@
     if (topHdr) topHdr.style.display = isReels ? 'none' : '';
     if (botDock) botDock.style.display = isReels ? 'none' : '';
 
-    if (v === 'rider') { renderFeed(); if (map) setTimeout(() => map.invalidateSize(), 120); }
+    if (v === 'rider') { renderFeed(); if (map) { setTimeout(() => map.invalidateSize(), 80); setTimeout(() => map.invalidateSize(), 260); } }
     if (v === 'driver') renderDriver();
     if (v === 'reels') { renderReels(); playVisibleReelVideo(); }
     if (v === 'tickets') renderTickets();
@@ -1126,32 +1125,21 @@
     });
   }
 
-  function buildLoopSequence(count) {
+  function generateNextBatchIndices(count, isFirstPass) {
     if (count <= 0) return [];
-    // Pass 1: sequential 0..count-1; Pass 2+: shuffled/random order across all items
-    const seq = Array.from({ length: count }, (_, idx) => idx);
-    const shuffled = [...seq];
-    for (let i = shuffled.length - 1; i > 0; i--) {
+    const indices = Array.from({ length: count }, (_, idx) => idx);
+    if (isFirstPass) return indices;
+    // After first full cycle, shuffle/randomize order across all uploaded videos
+    for (let i = indices.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      [indices[i], indices[j]] = [indices[j], indices[i]];
     }
-    return [...seq, ...shuffled];
+    return indices;
   }
 
-  function getOrderedReels() {
-    const n = st.reels.length;
-    if (!n) return [];
-    if (!Array.isArray(st.reelOrder) || st.reelOrder.length !== n * 2) {
-      st.reelOrder = buildLoopSequence(n);
-    }
-    return st.reelOrder.map(idx => ({ reel: st.reels[idx % n], origIdx: idx % n }));
-  }
-
-  function renderReels() {
-    const box = document.getElementById('reels-snap-container');
-    const ordered = getOrderedReels();
-    box.innerHTML = ordered.map(({ reel: r, origIdx }) => `
-      <div class="shorts-slide">
+  function buildSlideMarkup(r, origIdx) {
+    return `
+      <div class="shorts-slide" data-orig-idx="${origIdx}">
         ${r.mediaType === 'video' && r.mediaUrl
           ? `<video src="${r.mediaUrl}" playsinline preload="auto" onclick="this.muted=false;this.paused?this.play():this.pause()" onended="advanceToNextReel(this)"></video>`
           : (r.mediaUrl ? `<img src="${r.mediaUrl}" alt="Reel">` : '')}
@@ -1162,16 +1150,50 @@
           </div>
           <div class="shorts-rail">
             <button class="shorts-circle" onclick="likeReel(${origIdx})">${r.liked ? '❤️' : '🤍'}</button>
-            <span class="shorts-lbl">${r.likes}</span>
+            <span class="shorts-lbl" id="reel-like-cnt-${origIdx}">${r.likes}</span>
             <button class="shorts-circle" onclick="openShareHub(${origIdx})">↗️</button>
             <span class="shorts-lbl">${i18nText('shareIg')}</span>
           </div>
         </div>
-      </div>`).join('');
+      </div>`;
+  }
+
+  function appendInfiniteSlides(box, batchesCount) {
+    const n = st.reels.length;
+    if (!box || n <= 0) return;
+    let html = '';
+    for (let b = 0; b < batchesCount; b++) {
+      const isFirstPass = (st.reelPassCounter === 0);
+      const batch = generateNextBatchIndices(n, isFirstPass);
+      st.reelPassCounter += 1;
+      batch.forEach(origIdx => {
+        const r = st.reels[origIdx];
+        if (r) html += buildSlideMarkup(r, origIdx);
+      });
+    }
+    box.insertAdjacentHTML('beforeend', html);
+  }
+
+  function ensureInfiniteBuffer(box) {
+    if (!box || !st.reels.length) return;
+    const h = box.clientHeight || window.innerHeight || 600;
+    if (box.scrollHeight - (box.scrollTop + h) < h * 1.5) {
+      appendInfiniteSlides(box, 2);
+    }
+  }
+
+  function renderReels() {
+    const box = document.getElementById('reels-snap-container');
+    if (!box) return;
+    st.reelPassCounter = 0;
+    box.innerHTML = '';
+    // Initial buffer: 1st pass in exact order + 2nd pass shuffled so scrolling/looping is seamless and infinite
+    appendInfiniteSlides(box, 2);
 
     box.onscroll = () => {
+      ensureInfiniteBuffer(box);
       clearTimeout(window._rScroll);
-      window._rScroll = setTimeout(playVisibleReelVideo, 80);
+      window._rScroll = setTimeout(playVisibleReelVideo, 70);
     };
     playVisibleReelVideo();
   }
@@ -1179,15 +1201,15 @@
   function advanceToNextReel(videoEl) {
     const box = document.getElementById('reels-snap-container');
     if (!box || !videoEl) return;
+    ensureInfiniteBuffer(box);
     const slide = videoEl.parentElement;
     const nextSlide = slide && slide.nextElementSibling;
     if (nextSlide && nextSlide.classList.contains('shorts-slide')) {
       box.scrollTo({ top: nextSlide.offsetTop, behavior: 'smooth' });
     } else {
-      // Rebuild shuffled sequence and loop back smoothly
-      st.reelOrder = buildLoopSequence(st.reels.length);
-      renderReels();
-      box.scrollTo({ top: 0, behavior: 'smooth' });
+      appendInfiniteSlides(box, 2);
+      const afterAppend = slide && slide.nextElementSibling;
+      if (afterAppend) box.scrollTo({ top: afterAppend.offsetTop, behavior: 'smooth' });
     }
   }
 
@@ -1196,7 +1218,12 @@
     r.liked = !r.liked;
     r.likes = Math.max(0, (r.likes || 0) + (r.liked ? 1 : -1));
     localStorage.setItem('ss_v13_reels', JSON.stringify(st.reels));
-    renderReels();
+    document.querySelectorAll(`.shorts-slide[data-orig-idx="${i}"] .shorts-rail button:first-child`).forEach(btn => {
+      btn.innerText = r.liked ? '❤️' : '🤍';
+    });
+    document.querySelectorAll(`.shorts-slide[data-orig-idx="${i}"] .shorts-lbl:first-of-type`).forEach(lbl => {
+      lbl.innerText = r.likes;
+    });
   }
 
   function openShareHub(idx) {
@@ -1294,7 +1321,6 @@
       mediaType: st.reelMediaType, mediaUrl: st.reelMediaUrl || 'map_ad.mp4'
     };
     st.reels.unshift(reel);
-    st.reelOrder = buildLoopSequence(st.reels.length);
     localStorage.setItem('ss_v13_reels', JSON.stringify(st.reels));
     closeMod('modal-reel');
     renderReels();
